@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEC (To stop time)</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --accent-color: #ff9800;
+            --text-color: #ffffff;
+            --text-muted: #aaaaaa;
+            --border-color: #333333;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            border: 1px solid var(--border-color);
+            min-height: 550px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            flex-grow: 1;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--accent-color);
+            margin-bottom: 8px;
+            font-size: 28px;
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 12px;
+            background-color: #2a2a2a;
+            border: 1px solid var(--border-color);
+            color: white;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        select:focus, input:focus {
+            border-color: var(--accent-color);
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: black;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s, transform 0.1s;
+            width: 100%;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button.secondary {
+            background-color: transparent;
+            color: var(--accent-color);
+            border: 1px solid var(--accent-color);
+            margin-top: 12px;
+        }
+
+        /* Экран игры */
+        .target-info {
+            text-align: center;
+            font-size: 18px;
+            margin-bottom: 10px;
+            color: var(--text-muted);
+        }
+
+        .target-info span {
+            color: var(--accent-color);
+            font-weight: bold;
+            font-size: 22px;
+        }
+
+        .turn-indicator {
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            min-height: 27px;
+        }
+
+        .timer-display {
+            font-size: 54px;
+            text-align: center;
+            font-weight: bold;
+            font-family: monospace;
+            padding: 20px;
+            background: #151515;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px dashed var(--border-color);
+            letter-spacing: 2px;
+        }
+
+        .game-btn {
+            height: 80px;
+            font-size: 22px;
+            text-transform: uppercase;
+        }
+
+        .players-panel {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-grow: 1;
+        }
+
+        .player-card {
+            flex: 1;
+            background: #252525;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .player-card.active-card {
+            border-color: var(--accent-color);
+            background: #2a2215;
+        }
+
+        .player-name {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 4px;
+        }
+
+        .attempt-line {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            font-family: monospace;
+        }
+
+        .total-penalty {
+            margin-top: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            color: #ff5252;
+        }
+
+        .result-overlay {
+            text-align: center;
+            margin-top: 15px;
+            padding: 12px;
+            background: #2e2e2e;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .winner-text {
+            color: #4caf50;
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+
+        /* Экран статистики */
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 8px 4px;
+            font-size: 12px;
+            background: #252525;
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .tab.active {
+            background: var(--accent-color);
+            color: black;
+            font-weight: bold;
+        }
+
+        .stats-list {
+            list-style: none;
+            overflow-y: auto;
+            max-height: 280px;
+            flex-grow: 1;
+            margin-bottom: 15px;
+        }
+
+        .stats-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 14px;
+        }
+
+        .stats-item:nth-child(even) {
+            background: #1a1a1a;
+        }
+
+        .stats-item .rank {
+            color: var(--accent-color);
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .general-stats {
+            font-size: 14px;
+            line-height: 1.6;
+            background: #252525;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- ЭКРАН 1: ГЛАВНОЕ МЕНЮ -->
+    <div id="screen-menu" class="screen active">
+        <h1>SEC</h1>
+        <div class="subtitle">TO STOP TIME</div>
+        
+        <div class="form-group">
+            <label for="player-count">Количество игроков</label>
+            <select id="player-count">
+                <option value="1">1 Игрок</option>
+                <option value="2">2 Игрока</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="game-interval">Интервал игры (секунд)</label>
+            <select id="game-interval">
+                <option value="1">1 секунда</option>
+                <option value="3">3 секунды</option>
+                <option value="5" selected>5 секунд</option>
+                <option value="10">10 секунд</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="timer-precision">Точность секундомера</label>
+            <select id="timer-precision">
+                <option value="100">0.00 (сотые)</option>
+                <option value="1000">0.000 (тысячные)</option>
+            </select>
+        </div>
+
+        <button id="btn-start-game" style="margin-top: auto;">ИГРАТЬ</button>
+        <button id="btn-open-stats" class="secondary">СТАТИСТИКА</button>
+    </div>
+
+    <!-- ЭКРАН 2: ИГРОВОЙ ПРОЦЕСС -->
+    <div id="screen-game" class="screen">
+        <div class="target-info">Цель: <span id="game-target-display">5.00</span> сек</div>
+        <div id="turn-indicator" class="turn-indicator">Ход: Игрок 1</div>
+        
+        <div id="timer-display" class="timer-display">0.000</div>
+        
+        <button id="btn-action" class="game-btn">СТАРТ</button>
+
+        <div class="players-panel">
+            <div id="p1-card" class="player-card active-card">
+                <div class="player-name">Игрок 1</div>
+                <div id="p1-a1" class="attempt-line">Поп. 1: --</div>
+                <div id="p1-a2" class="attempt-line">Поп. 2: --</div>
+                <div id="p1-a3" class="attempt-line">Поп. 3: --</div>
+                <div id="p1-penalty" class="total-penalty">Штраф: 0</div>
+            </div>
+            <div id="p2-card" class="player-card" style="display: none;">
+                <div class="player-name">Игрок 2</div>
+                <div id="p2-a1" class="attempt-line">Поп. 1: --</div>
+                <div id="p2-a2" class="attempt-line">Поп. 2: --</div>
+                <div id="p2-a3" class="attempt-line">Поп. 3: --</div>
+                <div id="p2-penalty" class="total-penalty">Штраф: 0</div>
+            </div>
+        </div>
+
+        <div id="result-overlay" class="result-overlay">
+            <div id="winner-name" class="winner-text">Победитель!</div>
+            <div id="winner-diff" style="font-size: 13px; color: var(--text-muted);"></div>
+        </div>
+
+        <button id="btn-game-back" class="secondary">В главное меню</button>
+    </div>
+
+    <!-- ЭКРАН 3: РЕКОРДЫ И СТАТИСТИКА -->
+    <div id="screen-stats" class="screen">
+        <h2>СТАТИСТИКА И РЕКОРДЫ</h2>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('general')">Общая</div>
+            <div class="tab" onclick="switchTab('day')">День</div>
+            <div class="tab" onclick="switchTab('week')">Неделя</div>
+            <div class="tab" onclick="switchTab('month')">Месяц</div>
+            <div class="tab" onclick="switchTab('all')">Все время</div>
+        </div>
+
+        <!-- Общая сводка -->
+        <div id="stats-general-block" class="general-stats">
+            <div>Всего игр сыграно: <span id="stat-total-games" style="color:var(--accent-color)">0</span></div>
+            <div>Средний штраф за игру: <span id="stat-avg-penalty" style="color:var(--accent-color)">0</span></div>
+            <div>Точных остановок (0 штрафа): <span id="stat-perfect-stops" style="color:var(--accent-color)">0</span></div>
+        </div>
+
+        <!-- Списки лидеров -->
+        <ul id="stats-list" class="stats-list" style="display: none;">
+            <!-- Сюда генерируются рекорды -->
+        </ul>
+
+        <button id="btn-stats-back" style="margin-top: auto;">В ГЛАВНОЕ МЕНЮ</button>
+    </div>
+</div>
+
+<script>
+    // Состояние игры
+    let config = { players: 1, interval: 5, precision: 100 };
+    let gameState = {
+        running: false,
+        startTime: 0,
+        elapsed: 0,
+        timerId: null,
+        currentPlayer: 1,
+        currentAttempt: 1,
+        p1Attempts: [],
+        p2Attempts: [],
+        p1Penalty: 0,
+        p2Penalty: 0
+    };
+
+    // Структура базы данных в localStorage
+    let db = JSON.parse(localStorage.getItem('sec_game_db')) || {
+        totalGames: 0,
+        totalStops: 0,
+        perfectStops: 0,
+        totalPenaltyAccumulated: 0,
+        records: [] // { name, penalty, date, timestamp }
+    };
+
+    function saveDB() {
+        localStorage.setItem('sec_game_db', JSON.stringify(db));
+    }
+
+    // Навигация между экранами
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    // Инициализация элементов управления
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+        config.players = parseInt(document.getElementById('player-count').value);
+        config.interval = parseInt(document.getElementById('game-interval').value);
+        config.precision = parseInt(document.getElementById('timer-precision').value);
+
+        initGame();
+        showScreen('screen-game');
+    });
+
+    document.getElementById('btn-open-stats').addEventListener('click', () => {
+        switchTab('general');
+        showScreen('screen-stats');
+    });
+
+    document.getElementById('btn-game-back').addEventListener('click', () => {
+        stopTimer();
+        showScreen('screen-menu');
+    });
+    document.getElementById('btn-stats-back').addEventListener('click', () => showScreen('screen-menu'));
+
+    // Игровая логика
+    function initGame() {
+        gameState.running = false;
+        gameState.currentPlayer = 1;
+        gameState.currentAttempt = 1;
+        gameState.p1Attempts = [];
+        gameState.p2Attempts = [];
+        gameState.p1Penalty = 0;
+        gameState.p2Penalty = 0;
+
+        document.getElementById('game-target-display').innerText = config.interval.toFixed(config.precision === 100 ? 2 : 3);
+        document.getElementById('timer-display').innerText = (0).toFixed(config.precision === 100 ? 2 : 3);
+        document.getElementById('btn-action').innerText = "СТАРТ";
+        document.getElementById('btn-action').style.backgroundColor = "var(--accent-color)";
+        document.getElementById('turn-indicator').innerText = `Ход: Игрок 1`;
+        document.getElementById('result-overlay').style.display = 'none';
+
+        // Карточка второго игрока
+        if (config.players === 2) {
+            document.getElementById('p2-card').style.display = 'block';
+        } else {
+            document.getElementById('p2-card').style.display = 'none';
+        }
+
+        resetPlayerCardsDisplay();
+    }
+
+    function resetPlayerCardsDisplay() {
+        document.getElementById('p1-card').classList.add('active-card');
+        document.getElementById('p2-card').classList.remove('active-card');
+        for(let p=1; p<=2; p++) {
+            for(let a=1; a<=3; a++) {
+                document.getElementById(`p${p}-a${a}`).innerText = `Поп. ${a}: --`;
+            }
+            document.getElementById(`p${p}-penalty`).innerText = `Штраф: 0`;
+        }
+    }
+
+    document.getElementById('btn-action').addEventListener('click', () => {
+        if (gameState.currentAttempt > 3 && (config.players === 1 || gameState.currentPlayer === 2)) {
+            initGame(); // Перезапуск, если игра завершена
+            return;
+        }
+
+        if (!gameState.running) {
+            // Нажатие СТАРТ
+            gameState.running = true;
+            gameState.startTime = performance.now();
+            document.getElementById('btn-action').innerText = "СТОП";
+            document.getElementById('btn-action').style.backgroundColor = "#ff5252";
+            
+            if (config.precision === 100) {
+                gameState.timerId = setInterval(updateTimer, 40); // Частота обновления для сотых
+            } else {
+                gameState.timerId = setInterval(updateTimer, 1);  // Частота обновления для тысячных
+            }
+        } else {
+            // Нажатие СТОП
+            stopTimer();
+            processAttempt();
+        }
+    });
+
+    function updateTimer() {
+        let diff = performance.now() - gameState.startTime;
+        gameState.elapsed = diff / 1000;
+        document.getElementById('timer-display').innerText = gameState.elapsed.toFixed(config.precision === 100 ? 2 : 3);
+    }
+
+    function stopTimer() {
+        if(gameState.running) {
+            clearInterval(gameState.timerId);
+            gameState.running = false;
+            document.getElementById('btn-action').innerText = "СТАРТ";
+            document.getElementById('btn-action').style.backgroundColor = "var(--accent-color)";
+        }
+    }
+
+    function processAttempt() {
+        let fixedResult = parseFloat(gameState.elapsed.toFixed(config.precision === 100 ? 2 : 3));
+        let deviation = Math.abs(fixedResult - config.interval);
+        
+        // Расчет штрафных баллов
+        let penalty = Math.round(deviation * config.precision);
+        
+        if (gameState.currentPlayer === 1) {
+            gameState.p1Attempts.push({ res: fixedResult, pen: penalty });
+            gameState.p1Penalty += penalty;
+            document.getElementById(`p1-a${gameState.currentAttempt}`).innerText = `Поп. ${gameState.currentAttempt}: ${fixedResult.toFixed(config.precision === 100 ? 2 : 3)} (${penalty > 0 ? '+' + penalty : 0})`;
+            document.getElementById('p1-penalty').innerText = `Штраф: ${gameState.p1Penalty}`;
+        } else {
+            gameState.p2Attempts.push({ res: fixedResult, pen: penalty });
+            gameState.p2Penalty += penalty;
+            document.getElementById(`p2-a${gameState.currentAttempt}`).innerText = `Поп. ${gameState.currentAttempt}: ${fixedResult.toFixed(config.precision === 100 ? 2 : 3)} (${penalty > 0 ? '+' + penalty : 0})`;
+            document.getElementById('p2-penalty').innerText = `Штраф: ${gameState.p2Penalty}`;
+        }
+
+        // Обновление глобальной статистики за каждую остановку
+        db.totalStops++;
+        db.totalPenaltyAccumulated += penalty;
+        if(penalty === 0) db.perfectStops++;
+
+        // Логика переключения ходов и раундов
+        if (config.players === 1) {
+            if (gameState.currentAttempt < 3) {
+                gameState.currentAttempt++;
+            } else {
+                endGame();
+            }
+        } else { // 2 игрока
+            if (gameState.currentPlayer === 1) {
+                document.getElementById('p1-card').classList.remove('active-card');
+                document.getElementById('p2-card').classList.add('active-card');
+                gameState.currentPlayer = 2;
+                document.getElementById('turn-indicator').innerText = `Ход: Игрок 2`;
+            } else {
+                if (gameState.currentAttempt < 3) {
+                    document.getElementById('p2-card').classList.remove('active-card');
+                    document.getElementById('p1-card').classList.add('active-card');
+                    gameState.currentPlayer = 1;
+                    gameState.currentAttempt++;
+                    document.getElementById('turn-indicator').innerText = `Ход: Игрок 1`;
+                } else {
+                    endGame();
+                }
+            }
+        }
+    }
+
+    function endGame() {
+        document.getElementById('turn-indicator').innerText = `Игра окончена!`;
+        document.getElementById('btn-action').innerText = "ЕЩЕ РАЗ";
+        gameState.currentAttempt = 4; // флаг завершения
+        db.totalGames++;
+
+        let overlay = document.getElementById('result-overlay');
+        let winName = document.getElementById('winner-name');
+        let winDiff = document.getElementById('winner-diff');
+        overlay.style.display = 'block';
+
+        if (config.players === 1) {
+            winName.innerText = `Ваш результат: ${gameState.p1Penalty} шт. баллов`;
+            winDiff.innerText = gameState.p1Penalty === 0 ? "Идеальный контроль времени!" : "Попробуйте улучшить результат.";
+            
+            // Сохраняем рекорд одиночной игры
+            db.records.push({
+                name: 'Игрок 1',
+                penalty: gameState.p1Penalty,
+                timestamp: Date.now()
+            });
+        } else {
+            // 2 Игрока
+            if (gameState.p1Penalty < gameState.p2Penalty) {
+                winName.innerText = `Победил Игрок 1!`;
+           
