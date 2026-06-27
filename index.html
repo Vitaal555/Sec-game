@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!DOCTYPE html><!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
@@ -365,10 +365,7 @@
         
         <div class="tabs">
             <div class="tab active" onclick="switchTab('general')">Общая</div>
-            <div class="tab" onclick="switchTab('day')">День</div>
-            <div class="tab" onclick="switchTab('week')">Неделя</div>
-            <div class="tab" onclick="switchTab('month')">Месяц</div>
-            <div class="tab" onclick="switchTab('all')">Все время</div>
+            <div class="tab" onclick="switchTab('all')">Все рекорды</div>
         </div>
 
         <!-- Общая сводка -->
@@ -403,31 +400,30 @@
         p2Penalty: 0
     };
 
-    // Структура базы данных в localStorage
+    // База данных в localStorage
     let db = JSON.parse(localStorage.getItem('sec_game_db')) || {
         totalGames: 0,
         totalStops: 0,
         perfectStops: 0,
         totalPenaltyAccumulated: 0,
-        records: [] // { name, penalty, date, timestamp }
+        records: []
     };
 
     function saveDB() {
         localStorage.setItem('sec_game_db', JSON.stringify(db));
     }
 
-    // Навигация между экранами
+    // Навигация
     function showScreen(screenId) {
         document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
         document.getElementById(screenId).classList.add('active');
     }
 
-    // Инициализация элементов управления
+    // Инициализация интерфейса
     document.getElementById('btn-start-game').addEventListener('click', () => {
         config.players = parseInt(document.getElementById('player-count').value);
         config.interval = parseInt(document.getElementById('game-interval').value);
         config.precision = parseInt(document.getElementById('timer-precision').value);
-
         initGame();
         showScreen('screen-game');
     });
@@ -443,7 +439,6 @@
     });
     document.getElementById('btn-stats-back').addEventListener('click', () => showScreen('screen-menu'));
 
-    // Игровая логика
     function initGame() {
         gameState.running = false;
         gameState.currentPlayer = 1;
@@ -460,13 +455,7 @@
         document.getElementById('turn-indicator').innerText = `Ход: Игрок 1`;
         document.getElementById('result-overlay').style.display = 'none';
 
-        // Карточка второго игрока
-        if (config.players === 2) {
-            document.getElementById('p2-card').style.display = 'block';
-        } else {
-            document.getElementById('p2-card').style.display = 'none';
-        }
-
+        document.getElementById('p2-card').style.display = (config.players === 2) ? 'block' : 'none';
         resetPlayerCardsDisplay();
     }
 
@@ -483,24 +472,19 @@
 
     document.getElementById('btn-action').addEventListener('click', () => {
         if (gameState.currentAttempt > 3 && (config.players === 1 || gameState.currentPlayer === 2)) {
-            initGame(); // Перезапуск, если игра завершена
+            initGame();
             return;
         }
 
         if (!gameState.running) {
-            // Нажатие СТАРТ
             gameState.running = true;
             gameState.startTime = performance.now();
             document.getElementById('btn-action').innerText = "СТОП";
             document.getElementById('btn-action').style.backgroundColor = "#ff5252";
             
-            if (config.precision === 100) {
-                gameState.timerId = setInterval(updateTimer, 40); // Частота обновления для сотых
-            } else {
-                gameState.timerId = setInterval(updateTimer, 1);  // Частота обновления для тысячных
-            }
+            // Оптимальный шаг отрисовки (для экономии батареи и ресурсов телефона)
+            gameState.timerId = setInterval(updateTimer, config.precision === 100 ? 30 : 12);
         } else {
-            // Нажатие СТОП
             stopTimer();
             processAttempt();
         }
@@ -524,8 +508,6 @@
     function processAttempt() {
         let fixedResult = parseFloat(gameState.elapsed.toFixed(config.precision === 100 ? 2 : 3));
         let deviation = Math.abs(fixedResult - config.interval);
-        
-        // Расчет штрафных баллов
         let penalty = Math.round(deviation * config.precision);
         
         if (gameState.currentPlayer === 1) {
@@ -540,19 +522,17 @@
             document.getElementById('p2-penalty').innerText = `Штраф: ${gameState.p2Penalty}`;
         }
 
-        // Обновление глобальной статистики за каждую остановку
         db.totalStops++;
         db.totalPenaltyAccumulated += penalty;
         if(penalty === 0) db.perfectStops++;
 
-        // Логика переключения ходов и раундов
         if (config.players === 1) {
             if (gameState.currentAttempt < 3) {
                 gameState.currentAttempt++;
             } else {
                 endGame();
             }
-        } else { // 2 игрока
+        } else {
             if (gameState.currentPlayer === 1) {
                 document.getElementById('p1-card').classList.remove('active-card');
                 document.getElementById('p2-card').classList.add('active-card');
@@ -570,12 +550,13 @@
                 }
             }
         }
+        saveDB();
     }
 
     function endGame() {
         document.getElementById('turn-indicator').innerText = `Игра окончена!`;
         document.getElementById('btn-action').innerText = "ЕЩЕ РАЗ";
-        gameState.currentAttempt = 4; // флаг завершения
+        gameState.currentAttempt = 4;
         db.totalGames++;
 
         let overlay = document.getElementById('result-overlay');
@@ -587,14 +568,78 @@
             winName.innerText = `Ваш результат: ${gameState.p1Penalty} шт. баллов`;
             winDiff.innerText = gameState.p1Penalty === 0 ? "Идеальный контроль времени!" : "Попробуйте улучшить результат.";
             
-            // Сохраняем рекорд одиночной игры
             db.records.push({
-                name: 'Игрок 1',
+                name: 'Одиночный режим',
                 penalty: gameState.p1Penalty,
                 timestamp: Date.now()
             });
         } else {
-            // 2 Игрока
             if (gameState.p1Penalty < gameState.p2Penalty) {
                 winName.innerText = `Победил Игрок 1!`;
-           
+                winDiff.innerText = `Разрыв по штрафам: ${gameState.p2Penalty - gameState.p1Penalty} баллов.`;
+            } else if (gameState.p2Penalty < gameState.p1Penalty) {
+                winName.innerText = `Победил Игрок 2!`;
+                winDiff.innerText = `Разрыв по штрафам: ${gameState.p1Penalty - gameState.p2Penalty} баллов.`;
+            } else {
+                winName.innerText = `Ничья!`;
+                winDiff.innerText = `Оба игрока набрали по ${gameState.p1Penalty} штрафных баллов.`;
+            }
+            
+            db.records.push({
+                name: `Мультиплеер (П1: ${gameState.p1Penalty} | П2: ${gameState.p2Penalty})`,
+                penalty: Math.min(gameState.p1Penalty, gameState.p2Penalty),
+                timestamp: Date.now()
+            });
+        }
+
+        // Сортировка таблицы рекордов (меньше штрафа -> выше мест
+
+                // Сортировка таблицы рекордов (меньше штрафа -> выше место)
+        db.records.sort((a, b) => a.penalty - b.penalty);
+        if(db.records.length > 20) db.records.pop(); // Оставляем топ-20
+
+        saveDB();
+    }
+
+    // Логика переключения вкладок статистики
+    function switchTab(tabType) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        
+        let blockGen = document.getElementById('stats-general-block');
+        let listRec = document.getElementById('stats-list');
+
+        if (tabType === 'general') {
+            document.querySelectorAll('.tab')[0].classList.add('active');
+            blockGen.style.display = 'block';
+            listRec.style.display = 'none';
+
+            // Обновляем общие цифры
+            document.getElementById('stat-total-games').innerText = db.totalGames;
+            document.getElementById('stat-perfect-stops').innerText = db.perfectStops;
+            let avg = db.totalStops > 0 ? (db.totalPenaltyAccumulated / db.totalStops).toFixed(1) : 0;
+            document.getElementById('stat-avg-penalty').innerText = avg;
+        } else {
+            document.querySelectorAll('.tab')[1].classList.add('active');
+            blockGen.style.display = 'none';
+            listRec.style.display = 'block';
+
+            // Рендерим рекорды
+            listRec.innerHTML = '';
+            if (db.records.length === 0) {
+                listRec.innerHTML = '<li class="stats-item">Рекордов пока нет. Сыграйте первую игру!</li>';
+            } else {
+                db.records.forEach((rec, idx) => {
+                    let d = new Date(rec.timestamp).toLocaleDateString('ru-RU');
+                    listRec.innerHTML += `
+                        <li class="stats-item">
+                            <div><span class="rank">#${idx+1}</span> ${rec.name}</div>
+                            <div style="color:var(--accent-color)">${rec.penalty} шт. (${d})</div>
+                        </li>`;
+                });
+            }
+        }
+    }
+</script>
+
+</body>
+</html>
